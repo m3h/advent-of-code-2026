@@ -29,34 +29,26 @@ toWaypoints s = map toWaypoint s
 data Validity = DEFINITELY | COULDBE | INVALID
   deriving (Show, Eq, Ord)
 
-instructionIsValid :: [Waypoint] -> [Waypoint] -> Validity
-instructionIsValid [] barcode = COULDBE
-instructionIsValid instruction barcode
-  | definitely = DEFINITELY
-  | couldbe    = COULDBE
-  | otherwise  = INVALID
+instructionLengthIsValidForOffset :: Int -> Int -> [Waypoint] -> Bool
+instructionLengthIsValidForOffset l o barcode = (length uniqueColours) <= 1
   where
-    definitely = all (\(i, b) -> waypointMatch i b) (zip (cycle instruction) barcode)
-    couldbe = all (\(i, b) -> waypointMatch i b) (zip instruction barcode)
-
-findInstruction :: [Waypoint] -> [Waypoint] -> Maybe [Waypoint]
-findInstruction prefix barcode
-  | null barcode = Just []
-  | validity == INVALID = Nothing
-  | validity == DEFINITELY = Just prefix
-  | validity == COULDBE = listToMaybe childResults
-  where
-    validity = instructionIsValid prefix barcode
-    newPrefixes = map (\w -> prefix ++ [w]) [R, O, Y, G, B, V]
-    maybeInstructions = map (\np -> findInstruction np barcode) newPrefixes
-    childResults = sortBy (\a b -> compare (length a) (length b)) (catMaybes maybeInstructions)
+    colours = map (\i -> barcode !! i)  [o,(o+l)..((length barcode)-1)]
+    coloursNoAny = filter (\c -> c /= A) colours
+    uniqueColours = Set.fromList coloursNoAny
 
 
-solve barcodes = sum instructionsLength
+instructionLengthIsValid :: Int -> [Waypoint] -> Bool
+instructionLengthIsValid l barcode = all (\o -> instructionLengthIsValidForOffset l o barcode) offsets
   where
-    barcodeList = map toWaypoints (lines barcodes)
-    instructions = map (\barcode -> (fromJust (findInstruction [] barcode))) barcodeList
-    instructionsLength = map length instructions
+    offsets = [0..(l-1)]
+
+findMinInstructionLength :: [Waypoint] -> Int
+findMinInstructionLength barcode = head (filter (\l -> instructionLengthIsValid l barcode) [1..])
+
+solve barcodes = sum minInstructionLengths
+  where
+    barcodeList = filter (\a -> not (null a)) (map toWaypoints (lines barcodes))
+    minInstructionLengths = map findMinInstructionLength barcodeList
 
 main = do
   inputText <- readFile "inputs/day4"
