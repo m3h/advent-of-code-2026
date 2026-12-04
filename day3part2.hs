@@ -16,7 +16,7 @@ findTrees s = Set.fromList trees
 
 countSquare :: Tree -> Tree -> Set.Set Tree -> Int
 countSquare topLeft topRight trees
-  | all (\t -> Set.member t trees) [topLeft, topRight, bottomRight, bottomLeft] = 1
+  | all (\t -> Set.member t trees) [topRight, bottomRight, bottomLeft] = 1
   | otherwise = 0
   where
     right = (treec topRight) - (treec topLeft)
@@ -25,13 +25,22 @@ countSquare topLeft topRight trees
     bottomLeft = Tree ((treer bottomRight) - down) ((treec bottomRight) - right)
 
 countSquaresAt :: Tree -> Set.Set Tree -> Int
-countSquaresAt topLeft trees = (sum (map (\topRight -> countSquare topLeft topRight trees) (Set.toList trees))) - 1
+countSquaresAt topLeft trees = sum (map (\topRight -> countSquare topLeft topRight trees) (Set.toList trees))
+
+countSquares :: Set.Set Tree -> Int
+countSquares trees
+  | null trees = 0
+  | otherwise = countHere + countRemaining
+  where
+    topLeft = Set.elemAt 0 trees
+    remainingTrees = Set.delete topLeft trees
+    countHere = countSquaresAt topLeft remainingTrees
+    countRemaining = countSquares remainingTrees
 
 solve :: String -> Int
-solve s = a4 `div` 4
+solve s = countSquares trees
   where
     trees = findTrees s
-    a4 = sum (map (\t -> countSquaresAt t trees) (Set.toList trees))
 
 main = do
   inputText <- readFile "inputs/day3"
