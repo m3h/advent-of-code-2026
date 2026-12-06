@@ -1,6 +1,7 @@
 import qualified Data.Map as Map
 import Data.List;
 import qualified Data.Set as Set
+import Data.Char;
 
 data Waypoint = R | O | Y | G | B | V
   deriving (Show, Eq)
@@ -51,10 +52,12 @@ solve waypointString programString = countSteps waypoints 0 program
     waypoints = toWaypoints waypointString
     program = toWaypoints programString
     
-
+trim :: String -> String
+trim = f . f
+   where f = reverse . dropWhile isSpace
 
 main = do
   inputText <- readFile "inputs/day2"
   -- let inputText = "vvvvvv"
   let map = "roygbv"
-  putStrLn (show (solve map inputText))
+  putStrLn (show (solve map (trim inputText)))
